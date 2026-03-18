@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сапёр - Классическая игра</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+        
+        .mines-count {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .status {
+            font-size: 20px;
+            font-weight: bold;
+            padding: 10px 30px;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        
+        .status.playing {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status.won {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .status.lost {
+            background: #f44336;
+            color: white;
+        }
+        
+        .restart-btn {
+            font-size: 18px;
+            padding: 10px 30px;
+            background: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .restart-btn:hover {
+            background: #f57c00;
+            transform: scale(1.05);
+        }
+        
+        .game-board {
+            display: grid;
+            gap: 2px;
+            background: #bbb;
+            padding: 2px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .cell {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            background: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        .cell.revealed {
+            border: 1px solid #808080;
+            background: #d9d9d9;
+        }
+        
+        .cell:active {
+            transform: scale(0.95);
+        }
+        
+        /* Цвета для чисел */
+        .cell[data-number="1"] { color: #0100fe; }
+        .cell[data-number="2"] { color: #017f01; }
+        .cell[data-number="3"] { color: #fe0000; }
+        .cell[data-number="4"] { color: #010080; }
+        .cell[data-number="5"] { color: #810101; }
+        .cell[data-number="6"] { color: #008080; }
+        .cell[data-number="7"] { color: #000000; }
+        .cell[data-number="8"] { color: #808080; }
+        
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        
+        .difficulty-btn {
+            padding: 8px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .difficulty-btn.easy {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .difficulty-btn.medium {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .difficulty-btn.hard {
+            background: #f44336;
+            color: white;
+        }
+        
+        .difficulty-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .instructions span {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            margin: 0 5px;
+        }
+        
+        /* Стили для правил игры */
+        .rules-panel {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .rules-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .rules-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .rule-section {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .rule-section h3 {
+            color: #667eea;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .rule-section ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .rule-section li {
+            margin: 8px 0;
+            color: #555;
+            line-height: 1.4;
+        }
+        
+        .rule-section li span {
+            font-weight: bold;
+            color: #764ba2;
+        }
+        
+        .example-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 30px);
+            gap: 2px;
+            margin: 10px 0;
+            justify-content: center;
+        }
+        
+        .example-cell {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .example-cell.revealed {
+            border: 1px solid #808080;
+            background: #d9d9d9;
+        }
+        
+        .example-cell.mine {
+            background: #ff4444;
+            color: white;
+        }
+        
+        .tip {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        
+        .tip p {
+            margin: 5px 0;
+            color: #856404;
+        }
+        
+        .show-rules-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .show-rules-btn:hover {
+            background: #764ba2;
+        }
+        
+        .rules-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="mines-count" id="minesCount">Мин: 15</div>
+            <div class="status playing" id="status">ИГРА</div>
+            <button class="restart-btn" onclick="restartGame()">🔄 Новая игра</button>
+        </div>
+        
+        <div id="gameBoard" class="game-board" style="grid-template-columns: repeat(10, 40px);"></div>
+        
+        <div class="difficulty-selector">
+            <button class="difficulty-btn easy active" onclick="setDifficulty('easy')">🟢 Легкий (8x8, 10 мин)</button>
+            <button class="difficulty-btn medium" onclick="setDifficulty('medium')">🟠 Средний (10x10, 15 мин)</button>
+            <button class="difficulty-btn hard" onclick="setDifficulty('hard')">🔴 Сложный (12x12, 25 мин)</button>
+        </div>
+        
+        <button class="show-rules-btn" onclick="toggleRules()" id="rulesToggle">📖 Показать правила игры</button>
+        
+        <!-- Панель с правилами (изначально скрыта) -->
+        <div class="rules-panel rules-hidden" id="rulesPanel">
+            <div class="rules-title">🎮 Правила игры "Сапёр"</div>
+            
+            <div class="rules-content">
+                <div class="rule-section">
+                    <h3>🎯 Цель игры</h3>
+                    <ul>
+                        <li><span>📍 Открыть все клетки</span>, не содержащие мины</li>
+                        <li><span>🚩 Пометить флагами</span> все клетки с минами</li>
+                        <li><span>🏆 Победа</span> - открыты все безопасные клетки</li>
+                    </ul>
+                    
+                    <div class="example-grid">
+                        <div class="example-cell revealed" data-number="1">1</div>
+                        <div class="example-cell revealed" data-number="2">2</div>
+                        <div class="example-cell revealed" data-number="3">3</div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell mine">💣</div>
+                        <div class="example-cell revealed" data-number="1">1</div>
+                        <div class="example-cell">🚩</div>
+                        <div class="example-cell revealed" data-number="2">2</div>
+                        <div class="example-cell revealed"> </div>
+                    </div>
+                </div>
+                
+                <div class="rule-section">
+                    <h3>🖱️ Управление</h3>
+                    <ul>
+                        <li><span>🖱️ Левый клик</span> - открыть клетку</li>
+                        <li><span>🖱️ Правый клик</span> - поставить/убрать флаг 🚩</li>
+                        <li><span>🔄 Кнопка</span> - начать новую игру</li>
+                        <li><span>📊 Сложность</span> - выбор уровня</li>
+                    </ul>
+                    <div class="tip">
+                        <p>💡 <strong>Совет:</strong> Первый клик никогда не проигрышный! Мины появляются после вашего первого хода.</p>
+                    </div>
+                </div>
+                
+                <div class="rule-section">
+                    <h3>🔢 Значение чисел</h3>
+                    <ul>
+                        <li><span style="color: #0100fe;">1</span> - 1 мина рядом</li>
+                        <li><span style="color: #017f01;">2</span> - 2 мины рядом</li>
+                        <li><span style="color: #fe0000;">3</span> - 3 мины рядом</li>
+                        <li><span style="color: #010080;">4</span> - 4 мины рядом</li>
+                        <li><span>💣</span> - мина (игра окончена)</li>
+                        <li><span>🚩</span> - флаг (ваша отметка)</li>
+                        <li><span>⬜</span> - пустая клетка</li>
+                    </ul>
+                </div>
+                
+                <div class="rule-section">
+                    <h3>🔄 Рекурсивное открытие</h3>
+                    <ul>
+                        <li>Если открыта <span>пустая клетка</span> (без цифры) - автоматически открываются все соседние клетки</li>
+                        <li>Процесс продолжается, пока не встретятся клетки с числами</li>
+                        <li>Это позволяет быстро открывать большие области</li>
+                    </ul>
+                    
+                    <div class="example-grid" style="grid-template-columns: repeat(4, 30px);">
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed">1</div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed">1</div>
+                        <div class="example-cell mine">💣</div>
+                        <div class="example-cell revealed"> </div>
+                        <div class="example-cell revealed">1</div>
+                        <div class="example-cell revealed">2</div>
+                        <div class="example-cell mine">💣</div>
+                        <div class="example-cell revealed">1</div>
+                        <div class="example-cell revealed">2</div>
+                        <div class="example-cell mine">💣</div>
+                        <div class="example-cell revealed">2</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="rule-section" style="margin-top: 15px;">
+                <h3>📋 Краткая инструкция</h3>
+                <ul>
+                    <li><span>1️⃣</span> Начните с любого клика - это безопасно</li>
+                    <li><span>2️⃣</span> Числа показывают, сколько мин спрятано в соседних 8 клетках</li>
+                    <li><span>3️⃣</span> Используйте флаги, чтобы отметить подозрительные места</li>
+                    <li><span>4️⃣</span> Если открыли мину - игра проиграна</li>
+                    <li><span>5️⃣</span> Победа - когда открыты все безопасные клетки</li>
+                </ul>
+            </div>
+            
+            <div style="text-align: center; margin-top: 15px; color: #666;">
+                ⭐ Удачи в разминировании! ⭐
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <span>🖱️ ЛКМ - открыть</span>
+            <span>🖱️ ПКМ - флаг 🚩</span>
+            <span>📊 Счетчик мин: осталось</span>
+        </div>
+    </div>
+
+    <script>
+        // Конфигурация сложности
+        const difficulties = {
+            easy: { rows: 8, cols: 8, mines: 10 },
+            medium: { rows: 10, cols: 10, mines: 15 },
+            hard: { rows: 12, cols: 12, mines: 25 }
+        };
+        
+        // Текущие параметры игры
+        let currentDifficulty = 'medium';
+        let rows = difficulties.medium.rows;
+        let cols = difficulties.medium.cols;
+        let totalMines = difficulties.medium.mines;
+        
+        // Игровые массивы
+        let board = [];
+        let visible = [];
+        let flags = [];
+        let gameOver = false;
+        let gameWon = false;
+        let firstClick = true;
+        let remainingCells;
+        
+        // DOM элементы
+        const gameBoard = document.getElementById('gameBoard');
+        const statusElement = document.getElementById('status');
+        const minesCountElement = document.getElementById('minesCount');
+        const rulesPanel = document.getElementById('rulesPanel');
+        const rulesToggle = document.getElementById('rulesToggle');
+        
+        // Показать/скрыть правила
+        function toggleRules() {
+            if (rulesPanel.classList.contains('rules-hidden')) {
+                rulesPanel.classList.remove('rules-hidden');
+                rulesToggle.textContent = '📖 Скрыть правила';
+            } else {
+                rulesPanel.classList.add('rules-hidden');
+                rulesToggle.textContent = '📖 Показать правила игры';
+            }
+        }
+        
+        // Инициализация игры
+        function initGame() {
+            // Создаем пустые массивы
+            board = Array(rows).fill().map(() => Array(cols).fill(0));
+            visible = Array(rows).fill().map(() => Array(cols).fill(false));
+            flags = Array(rows).fill().map(() => Array(cols).fill(false));
+            
+            gameOver = false;
+            gameWon = false;
+            firstClick = true;
+            remainingCells = rows * cols - totalMines;
+            
+            updateMinesCount();
+            statusElement.textContent = 'ИГРА';
+            statusElement.className = 'status playing';
+            
+            renderBoard();
+        }
+        
+        // Размещение мин после первого хода
+        function placeMines(firstRow, firstCol) {
+            let minesPlaced = 0;
+            
+            while (minesPlaced < totalMines) {
+                const row = Math.floor(Math.random() * rows);
+                const col = Math.floor(Math.random() * cols);
+                
+                // Не размещаем мину на первом клике и вокруг него
+                if (Math.abs(row - firstRow) <= 1 && Math.abs(col - firstCol) <= 1) continue;
+                if (board[row][col] === -1) continue;
+                
+                board[row][col] = -1;
+                minesPlaced++;
+            }
+            
+            calculateNumbers();
+        }
+        
+        // Подсчет чисел вокруг мин
+        function calculateNumbers() {
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    if (board[i][j] !== -1) {
+                        let count = 0;
+                        for (let di = -1; di <= 1; di++) {
+                            for (let dj = -1; dj <= 1; dj++) {
+                                if (di === 0 && dj === 0) continue;
+                                const ni = i + di;
+                                const nj = j + dj;
+                                if (ni >= 0 && ni < rows && nj >= 0 && nj < cols && board[ni][nj] === -1) {
+                                    count++;
+                                }
+                            }
+                        }
+                        board[i][j] = count;
+                    }
+                }
+            }
+        }
+        
+        // Обработка левого клика
+        function leftClick(row, col) {
+            if (gameOver || gameWon || flags[row][col]) return;
+            
+            if (firstClick) {
+                firstClick = false;
+                placeMines(row, col);
+            }
+            
+            revealCell(row, col);
+            
+            if (checkWin()) {
+                gameWon = true;
+                statusElement.textContent = 'ПОБЕДА!';
+                statusElement.className = 'status won';
+                revealAllMines(true);
+            }
+        }
+        
+        // Обработка правого клика
+        function rightClick(row, col, event) {
+            event.preventDefault();
+            
+            if (gameOver || gameWon || visible[row][col]) return;
+            
+            flags[row][col] = !flags[row][col];
+            updateMinesCount();
+            renderBoard();
+        }
+        
+        // Рекурсивное открытие клеток
+        function revealCell(row, col) {
+            if (row < 0 || row >= rows || col < 0 || col >= cols) return;
+            if (visible[row][col] || flags[row][col]) return;
+            
+            visible[row][col] = true;
+            
+            if (board[row][col] === -1) {
+                // Попали на мину
+                gameOver = true;
+                statusElement.textContent = 'ПОРАЖЕНИЕ!';
+                statusElement.className = 'status lost';
+                revealAllMines(false);
+                renderBoard();
+                return;
+            }
+            
+            remainingCells--;
+            
+            if (board[row][col] === 0) {
+                // Рекурсивно открываем соседей для пустых клеток
+                for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                        if (di === 0 && dj === 0) continue;
+                        revealCell(row + di, col + dj);
+                    }
+                }
+            }
+            
+            renderBoard();
+        }
+        
+        // Открытие всех мин при поражении/победе
+        function revealAllMines(win) {
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    if (board[i][j] === -1) {
+                        if (win) {
+                            // При победе показываем флаги на минах
+                            if (!flags[i][j]) {
+                                flags[i][j] = true;
+                            }
+                        } else {
+                            // При поражении показываем все мины
+                            visible[i][j] = true;
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Проверка победы
+        function checkWin() {
+            return remainingCells === 0;
+        }
+        
+        // Обновление счетчика мин
+        function updateMinesCount() {
+            let flagCount = 0;
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    if (flags[i][j]) flagCount++;
+                }
+            }
+            minesCountElement.textContent = `Мин: ${totalMines - flagCount}`;
+        }
+        
+        // Отрисовка игрового поля
+        function renderBoard() {
+            gameBoard.style.gridTemplateColumns = `repeat(${cols}, 40px)`;
+            
+            let html = '';
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    let cellClass = 'cell';
+                    let content = '';
+                    let dataNumber = '';
+                    
+                    if (visible[i][j]) {
+                        cellClass += ' revealed';
+                        if (board[i][j] === -1) {
+                            content = '💣';
+                        } else if (board[i][j] > 0) {
+                            content = board[i][j];
+                            dataNumber = `data-number="${board[i][j]}"`;
+                        }
+                    } else if (flags[i][j]) {
+                        content = '🚩';
+                    }
+                    
+                    html += `<div class="${cellClass}" 
+                        ${dataNumber}
+                        data-row="${i}" 
+                        data-col="${j}"
+                        onclick="leftClick(${i}, ${j})"
+                        oncontextmenu="rightClick(${i}, ${j}, event)"
+                    >${content}</div>`;
+                }
+            }
+            
+            gameBoard.innerHTML = html;
+        }
+        
+        // Перезапуск игры
+        function restartGame() {
+            initGame();
+        }
+        
+        // Установка сложности
+        function setDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            rows = difficulties[difficulty].rows;
+            cols = difficulties[difficulty].cols;
+            totalMines = difficulties[difficulty].mines;
+            
+            // Обновляем активную кнопку
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            restartGame();
+        }
+        
+        // Запуск игры при загрузке страницы
+        window.onload = () => {
+            initGame();
+        };
+        
+        // Запрет контекстного меню на всей странице
+        document.addEventListener('contextmenu', event => {
+            if (event.target.classList.contains('cell')) {
+                event.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
